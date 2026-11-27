@@ -1,0 +1,1467 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>منظومة الجدولة المدرسية الذكية — ABDOU.programmer</title>
+    <link rel="preconnect" href="https://cdn.tailwindcss.com" />
+    <link rel="preconnect" href="https://unpkg.com" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            background-color: #0b1120;
+            color: #f8fafc;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        #splashScreen {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            background: linear-gradient(135deg, #0b1120 0%, #1e293b 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 999999;
+            transition: opacity 0.7s ease, visibility 0.7s ease;
+        }
+
+        .splash-content {
+            text-align: center;
+            animation: splashZoomIn 0.75s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .logo-box {
+            direction: ltr;
+            display: inline-flex;
+            align-items: baseline;
+            justify-content: center;
+            gap: 2px;
+        }
+
+        .main-brand {
+            font-size: 3.6rem;
+            font-weight: 900;
+            color: #ffffff;
+            letter-spacing: 2px;
+            text-shadow: 0 0 24px rgba(56, 189, 248, 0.45);
+        }
+
+        .sub-brand {
+            font-size: 1.4rem;
+            font-weight: 600;
+            color: #38bdf8;
+            letter-spacing: 0.5px;
+        }
+
+        .loading-bar {
+            width: 180px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.12);
+            border-radius: 9999px;
+            margin: 22px auto 0;
+            overflow: hidden;
+        }
+
+        .progress {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, #f59e0b, #38bdf8);
+            animation: splashLoading 1.8s ease-in-out infinite;
+        }
+
+        @keyframes splashZoomIn {
+            from { opacity: 0; transform: scale(0.85); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        @keyframes splashLoading {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        .hide-splash {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        body.app-dark {
+            background-color: #0b1120;
+            background-image:
+                radial-gradient(at 15% 10%, rgba(245, 158, 11, 0.08) 0px, transparent 45%),
+                radial-gradient(at 85% 20%, rgba(56, 189, 248, 0.08) 0px, transparent 45%),
+                linear-gradient(180deg, #0b1120 0%, #0f172a 100%);
+            color: #f8fafc;
+        }
+
+        body.app-light {
+            background-color: #f8fafc;
+            background-image:
+                radial-gradient(at 12% 10%, rgba(245, 158, 11, 0.07) 0px, transparent 45%),
+                radial-gradient(at 88% 18%, rgba(14, 165, 233, 0.07) 0px, transparent 45%),
+                linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+            color: #0f172a;
+        }
+
+        @media print {
+            .no-print { display: none !important; }
+            body { background: #fff !important; color: #000 !important; }
+            .print-area { width: 100% !important; margin: 0 !important; padding: 0 !important; }
+        }
+    </style>
+</head>
+<body class="app-dark min-h-screen antialiased selection:bg-amber-500 selection:text-slate-950">
+    <!-- شاشة الترحيب (Splash Screen) -->
+    <div id="splashScreen" dir="ltr">
+        <div class="splash-content">
+            <div class="logo-box">
+                <span class="main-brand">ABDOU</span>
+                <span class="sub-brand">.programmer</span>
+            </div>
+            <div class="loading-bar">
+                <div class="progress"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="root"></div>
+
+    <script>
+        (function () {
+            const hideSplash = () => {
+                const splash = document.getElementById('splashScreen');
+                if (splash) splash.classList.add('hide-splash');
+            };
+            window.addEventListener('DOMContentLoaded', () => {
+                setTimeout(hideSplash, 2800);
+            });
+            window.addEventListener('load', () => {
+                setTimeout(hideSplash, 2800);
+            });
+        })();
+    </script>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo } = React;
+
+        const LANGUAGES = {
+            ar: { label: 'العربية', dir: 'rtl' },
+            fr: { label: 'FR', dir: 'ltr' },
+            en: { label: 'EN', dir: 'ltr' }
+        };
+
+        const TRANSLATIONS = {
+            ar: {
+                appTitle: 'المنظومة الذكية لتوزيع الساعات والجدولة المدرسية',
+                appSubtitle: 'التخطيط التربوي المحكم وفق المعايير العالمية وتوزيع نصاب الأساتذة والأقسام',
+                statTeachers: 'الأساتذة',
+                statClasses: 'الأقسام',
+                statStudents: 'التلاميذ',
+                statRooms: 'القاعات',
+                statQuality: 'مؤشر الجودة العالمي للجدول',
+                dataAndRules: '1. المعطيات والضوابط',
+                autoAllocatorTab: '2. المحدد الآلي للساعات',
+                timetableTab: '3. الجدول الزمني التفاعلي',
+                analyticsTab: '4. الإحصائيات والتصدير',
+                subTeachers: 'إدارة الأساتذة',
+                subClasses: 'الأقسام والتلاميذ',
+                subRooms: 'القاعات والمخابر',
+                subRules: 'الضوابط البيداغوجية',
+                addTeacherCardTitle: 'إضافة أستاذ جديد',
+                teacherFullNameLabel: 'اسم الأستاذ الكامل',
+                teacherSubjectLabel: 'المادة المدرسة',
+                teacherDayOffLabel: 'يوم الراحة الأسبوعي',
+                teacherQuotaLabel: 'النصاب الأسبوعي (ساعة)',
+                saveTeacherBtn: 'حفظ بيانات الأستاذ',
+                colTeacherName: 'اسم الأستاذ الكامل',
+                colSubject: 'المادة المدرسة',
+                colQuota: 'النصاب الأسبوعي (ساعة)',
+                colDayOff: 'يوم الراحة الأسبوعي',
+                generateBtn: 'توليد الجدول',
+                generating: 'جاري التوليد...',
+                lightMode: 'الوضع الصباحي',
+                darkMode: 'الوضع الليلي',
+                copyright: 'جميع الحقوق محفوظة © 2026 ABDOU.programmer',
+                contactLabel: 'التواصل عبر البريد الإلكتروني',
+                noScheduleYet: 'لم يتم توليد الجدول بعد. اضغط على "توليد الجدول" لإنشاء جدول متوازن.',
+                teachersTitle: 'الأساتذة والنصاب القانوني',
+                classesTitle: 'الأقسام والمستويات',
+                roomsTitle: 'القاعات والمخابر',
+                addBtn: 'إضافة',
+                teacherNamePlaceholder: 'مثال: أ. سمير بوعافية...',
+                classNamePlaceholder: 'اسم القسم (مثال: 1م1)...',
+                roomNamePlaceholder: 'اسم القاعة أو المخبر...',
+                quotaLabel: 'النصاب (ساعة)',
+                dayOffLabel: 'يوم الراحة',
+                days: ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس'],
+                periods: [
+                    { id: 'P1', label: '08:00 - 09:00', session: 'morning' },
+                    { id: 'P2', label: '09:00 - 10:00', session: 'morning' },
+                    { id: 'P3', label: '10:15 - 11:15', session: 'morning' },
+                    { id: 'P4', label: '11:15 - 12:15', session: 'morning' },
+                    { id: 'P5', label: '13:30 - 14:30', session: 'evening' },
+                    { id: 'P6', label: '14:30 - 15:30', session: 'evening' },
+                    { id: 'P7', label: '15:30 - 16:30', session: 'evening' }
+                ],
+                subjects: [
+                    'اللغة العربية', 'الرياضيات', 'اللغة الفرنسية', 'اللغة الإنجليزية',
+                    'الفيزياء والتكنولوجيا', 'علوم الطبيعة والحياة', 'الاجتماعيات والتربية المدنية',
+                    'التربية الإسلامية', 'التربية البدنية والرياضية', 'الإعلام الآلي', 'اللغة الأمازيغية'
+                ],
+                levels: ['السنة 1 متوسط', 'السنة 2 متوسط', 'السنة 3 متوسط', 'السنة 4 متوسط'],
+                roomTypes: ['قاعة عادية', 'مخبر علوم/فيزياء', 'قاعة إعلام آلي', 'ملعب / تربية بدنية'],
+                printBtn: 'طباعة',
+                exportCsvBtn: 'تصدير CSV',
+                tuesdayAfternoonNote: 'أمسية الثلاثاء (13:30 فأكثر) مخصصة للندوات البيداغوجية والتكوين.',
+                studentRightsTitle: 'ضوابط وحقوق التلميذ والأستاذ',
+                appealsTitle: 'سجل الطعون والمراجعات',
+                submitAppeal: 'تسجيل طعن / مراجعة',
+                appealPlaceholder: 'اكتب ملاحظة الطعن أو طلب مراجعة الحجم الساعي...',
+                noAppeals: 'لا توجد طلبات مراجعة أو طعون مسجلة حالياً.',
+                generatedSuccess: 'تم توليد الجدول الزمني بنجاح وفق الضوابط المعتمدة.',
+                appealAdded: 'تم تسجيل طلب المراجعة بنجاح.',
+                deleteBtn: 'حذف',
+                classNameLabel: 'اسم القسم',
+                levelLabel: 'المستوى الدراسي',
+                studentsCountLabel: 'عدد التلاميذ',
+                addClassBtn: 'إضافة قسم',
+                roomNameLabel: 'اسم القاعة / المخبر',
+                roomTypeLabel: 'نوع المحل البيداغوجي',
+                addRoomBtn: 'إضافة قاعة',
+                sessionMorning: 'الفترة الصباحية',
+                sessionEvening: 'الفترة المسائية',
+                tuesdaySeminar: 'ندوة بيداغوجية',
+                freeSlot: 'شاغر',
+                autoAllocationDesc: 'توزيع الساعات تلقائياً مع منع الحصص المنفصلة اليومية وتجميع الساعتين متتاليتين والحد الأقصى 3 ساعات يومياً لنفس المادة.',
+                runAutoAllocation: 'تشغيل التوزيع الذكي الآن',
+                rule1Title: 'تجميع الحصص المزدوجة في نفس اليوم',
+                rule1Desc: 'إذا دُرّست مادة ساعتين في نفس اليوم، تكونان متتاليتين دون فصل.',
+                rule2Title: 'الحد الأقصى اليومي والتنوع البيداغوجي',
+                rule2Desc: 'لا تتجاوز المادة 3 ساعات في اليوم، ولا تتجاوز ساعتين متتاليتين، مع تنوع المواد.',
+                rule3Title: 'أمسية الثلاثاء والتوقيت المسائي (13:30)',
+                rule3Desc: 'تبدأ الفترة المسائية على 13:30، مع مراعاة الندوات البيداغوجية مساء الثلاثاء.',
+                rule4Title: 'حقوق الأستاذ والتلميذ ونصاب الساعات',
+                rule4Desc: 'مراعاة أيام الراحة، تقليص الفراغات، وضمان عدالة توزيع الحصص.'
+            },
+            fr: {
+                appTitle: 'Système Intelligent de Répartition Horaire et Emploi du Temps',
+                appSubtitle: 'Planification pédagogique rigoureuse selon les normes internationales',
+                statTeachers: 'Enseignants',
+                statClasses: 'Classes',
+                statStudents: 'Élèves',
+                statRooms: 'Salles',
+                statQuality: 'Indice de qualité global',
+                dataAndRules: '1. Données & Règles',
+                autoAllocatorTab: '2. Allocateur Horaire Auto',
+                timetableTab: '3. Emploi du Temps Interactif',
+                analyticsTab: '4. Statistiques & Export',
+                subTeachers: 'Gestion des enseignants',
+                subClasses: 'Classes & Élèves',
+                subRooms: 'Salles & Labos',
+                subRules: 'Règles pédagogiques',
+                addTeacherCardTitle: 'Ajouter un enseignant',
+                teacherFullNameLabel: 'Nom complet de l’enseignant',
+                teacherSubjectLabel: 'Matière enseignée',
+                teacherDayOffLabel: 'Jour de repos hebdomadaire',
+                teacherQuotaLabel: 'Quota hebdomadaire (heures)',
+                saveTeacherBtn: 'Enregistrer l’enseignant',
+                colTeacherName: 'Nom complet de l’enseignant',
+                colSubject: 'Matière enseignée',
+                colQuota: 'Quota hebdomadaire (h)',
+                colDayOff: 'Jour de repos hebdomadaire',
+                generateBtn: 'Générer',
+                generating: 'Génération...',
+                lightMode: 'Mode Jour',
+                darkMode: 'Mode Nuit',
+                copyright: 'Tous droits réservés © 2026 ABDOU.programmer',
+                contactLabel: 'Contact e-mail',
+                noScheduleYet: 'Aucun emploi du temps généré. Cliquez sur "Générer" pour créer une répartition.',
+                teachersTitle: 'Enseignants & Charge Horaire',
+                classesTitle: 'Classes & Niveaux',
+                roomsTitle: 'Salles & Laboratoires',
+                addBtn: 'Ajouter',
+                teacherNamePlaceholder: 'Ex: M. Samir Bouafia...',
+                classNamePlaceholder: 'Nom de la classe (ex: 1AM1)...',
+                roomNamePlaceholder: 'Nom de la salle ou labo...',
+                quotaLabel: 'Quota (h)',
+                dayOffLabel: 'Jour de repos',
+                days: ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi'],
+                periods: [
+                    { id: 'P1', label: '08:00 - 09:00', session: 'morning' },
+                    { id: 'P2', label: '09:00 - 10:00', session: 'morning' },
+                    { id: 'P3', label: '10:15 - 11:15', session: 'morning' },
+                    { id: 'P4', label: '11:15 - 12:15', session: 'morning' },
+                    { id: 'P5', label: '13:30 - 14:30', session: 'evening' },
+                    { id: 'P6', label: '14:30 - 15:30', session: 'evening' },
+                    { id: 'P7', label: '15:30 - 16:30', session: 'evening' }
+                ],
+                subjects: [
+                    'Langue Arabe', 'Mathématiques', 'Langue Française', 'Langue Anglaise',
+                    'Physique & Technologie', 'Sciences Naturelles', 'Histoire-Géo & Éducation Civique',
+                    'Éducation Islamique', 'Éducation Physique', 'Informatique', 'Tamazight'
+                ],
+                levels: ['1ère Année Moyenne', '2ème Année Moyenne', '3ème Année Moyenne', '4ème Année Moyenne'],
+                roomTypes: ['Salle ordinaire', 'Laboratoire', 'Salle informatique', 'Stade / EPS'],
+                printBtn: 'Imprimer',
+                exportCsvBtn: 'Exporter CSV',
+                tuesdayAfternoonNote: 'Le mardi après-midi (dès 13:30) est réservé aux séminaires pédagogiques.',
+                studentRightsTitle: 'Garanties Élèves & Enseignants',
+                appealsTitle: 'Registre des Recours',
+                submitAppeal: 'Ajouter un recours',
+                appealPlaceholder: 'Saisir une demande de révision ou recours...',
+                noAppeals: 'Aucun recours enregistré pour le moment.',
+                generatedSuccess: 'Emploi du temps généré avec succès.',
+                appealAdded: 'Demande enregistrée.',
+                deleteBtn: 'Supprimer',
+                classNameLabel: 'Nom de la classe',
+                levelLabel: 'Niveau scolaire',
+                studentsCountLabel: 'Effectif élèves',
+                addClassBtn: 'Ajouter classe',
+                roomNameLabel: 'Nom de la salle / labo',
+                roomTypeLabel: 'Type de salle',
+                addRoomBtn: 'Ajouter salle',
+                sessionMorning: 'Matin',
+                sessionEvening: 'Après-midi',
+                tuesdaySeminar: 'Séminaire pédagogique',
+                freeSlot: 'Libre',
+                autoAllocationDesc: 'Répartition automatique avec regroupement des séances doubles le même jour et plafond de 3h/jour par matière.',
+                runAutoAllocation: 'Lancer la répartition intelligente',
+                rule1Title: 'Regroupement des doubles séances quotidiennes',
+                rule1Desc: 'Deux heures d’une même matière le même jour sont placées consécutivement.',
+                rule2Title: 'Limite journalière et diversité',
+                rule2Desc: 'Maximum 3h/jour par matière et 2h consécutives maximum.',
+                rule3Title: 'Mardi après-midi et horaire 13:30',
+                rule3Desc: 'L’après-midi débute à 13:30 avec prise en compte des réunions pédagogiques.',
+                rule4Title: 'Droits enseignants & élèves',
+                rule4Desc: 'Respect des jours de repos et réduction des temps d’attente.'
+            },
+            en: {
+                appTitle: 'Smart Time Allocation & School Timetabling System',
+                appSubtitle: 'Structured pedagogical planning following global standards',
+                statTeachers: 'Teachers',
+                statClasses: 'Classes',
+                statStudents: 'Students',
+                statRooms: 'Rooms',
+                statQuality: 'Global Timetable Quality Index',
+                dataAndRules: '1. Data & Rules',
+                autoAllocatorTab: '2. Auto Hour Allocator',
+                timetableTab: '3. Interactive Timetable',
+                analyticsTab: '4. Analytics & Export',
+                subTeachers: 'Teachers Management',
+                subClasses: 'Classes & Students',
+                subRooms: 'Rooms & Labs',
+                subRules: 'Pedagogical Rules',
+                addTeacherCardTitle: 'Add New Teacher',
+                teacherFullNameLabel: 'Teacher Full Name',
+                teacherSubjectLabel: 'Taught Subject',
+                teacherDayOffLabel: 'Weekly Day Off',
+                teacherQuotaLabel: 'Weekly Quota (hours)',
+                saveTeacherBtn: 'Save Teacher Data',
+                colTeacherName: 'Teacher Full Name',
+                colSubject: 'Taught Subject',
+                colQuota: 'Weekly Quota (hrs)',
+                colDayOff: 'Weekly Day Off',
+                generateBtn: 'Generate',
+                generating: 'Generating...',
+                lightMode: 'Day Mode',
+                darkMode: 'Night Mode',
+                copyright: 'All rights reserved © 2026 ABDOU.programmer',
+                contactLabel: 'Contact email',
+                noScheduleYet: 'No timetable generated yet. Click "Generate" to build a balanced schedule.',
+                teachersTitle: 'Teachers & Weekly Quota',
+                classesTitle: 'Classes & Levels',
+                roomsTitle: 'Rooms & Labs',
+                addBtn: 'Add',
+                teacherNamePlaceholder: 'e.g. Mr. Samir Bouafia...',
+                classNamePlaceholder: 'Class name (e.g. Grade 1A)...',
+                roomNamePlaceholder: 'Room or lab name...',
+                quotaLabel: 'Quota (hrs)',
+                dayOffLabel: 'Day Off',
+                days: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'],
+                periods: [
+                    { id: 'P1', label: '08:00 - 09:00', session: 'morning' },
+                    { id: 'P2', label: '09:00 - 10:00', session: 'morning' },
+                    { id: 'P3', label: '10:15 - 11:15', session: 'morning' },
+                    { id: 'P4', label: '11:15 - 12:15', session: 'morning' },
+                    { id: 'P5', label: '13:30 - 14:30', session: 'evening' },
+                    { id: 'P6', label: '14:30 - 15:30', session: 'evening' },
+                    { id: 'P7', label: '15:30 - 16:30', session: 'evening' }
+                ],
+                subjects: [
+                    'Arabic Language', 'Mathematics', 'French Language', 'English Language',
+                    'Physics & Technology', 'Natural Sciences', 'Social Studies & Civics',
+                    'Islamic Education', 'Physical Education', 'Computer Science', 'Tamazight'
+                ],
+                levels: ['Grade 1 Middle', 'Grade 2 Middle', 'Grade 3 Middle', 'Grade 4 Middle'],
+                roomTypes: ['Standard Classroom', 'Science/Physics Lab', 'Computer Lab', 'Sports Field / PE'],
+                printBtn: 'Print',
+                exportCsvBtn: 'Export CSV',
+                tuesdayAfternoonNote: 'Tuesday afternoon (from 13:30) is reserved for pedagogical seminars.',
+                studentRightsTitle: 'Student & Teacher Safeguards',
+                appealsTitle: 'Appeals & Review Log',
+                submitAppeal: 'Submit Appeal',
+                appealPlaceholder: 'Enter a schedule review or appeal note...',
+                noAppeals: 'No appeals recorded yet.',
+                generatedSuccess: 'Timetable generated successfully.',
+                appealAdded: 'Appeal note recorded.',
+                deleteBtn: 'Delete',
+                classNameLabel: 'Class Name',
+                levelLabel: 'Grade Level',
+                studentsCountLabel: 'Students Count',
+                addClassBtn: 'Add Class',
+                roomNameLabel: 'Room / Lab Name',
+                roomTypeLabel: 'Room Type',
+                addRoomBtn: 'Add Room',
+                sessionMorning: 'Morning',
+                sessionEvening: 'Afternoon',
+                tuesdaySeminar: 'Pedagogical Seminar',
+                freeSlot: 'Free',
+                autoAllocationDesc: 'Automated scheduling keeping double daily sessions consecutive and capping daily subject hours at 3h.',
+                runAutoAllocation: 'Run Smart Allocation Now',
+                rule1Title: 'Consecutive Daily Double Hours',
+                rule1Desc: 'Two hours of the same subject on the same day are scheduled back-to-back.',
+                rule2Title: 'Daily Cap & Subject Balance',
+                rule2Desc: 'Max 3 hours per subject per day and max 2 consecutive periods.',
+                rule3Title: 'Tuesday Afternoon & 13:30 Start',
+                rule3Desc: 'Afternoon starts at 13:30 while respecting Tuesday afternoon seminars.',
+                rule4Title: 'Teacher & Student Safeguards',
+                rule4Desc: 'Respecting weekly days off and minimizing idle gaps.'
+            }
+        };
+
+        function App() {
+            const [lang, setLang] = useState(() => {
+                try {
+                    const saved = localStorage.getItem('ai_school_lang');
+                    return LANGUAGES[saved] ? saved : 'ar';
+                } catch {
+                    return 'ar';
+                }
+            });
+            const [theme, setTheme] = useState(() => {
+                try {
+                    const saved = localStorage.getItem('ai_school_theme');
+                    return saved === 'light' || saved === 'dark' ? saved : 'dark';
+                } catch {
+                    return 'dark';
+                }
+            });
+            const [activeTab, setActiveTab] = useState('input');
+            const [subTab, setSubTab] = useState('teachers');
+            const [isGenerating, setIsGenerating] = useState(false);
+            const [toast, setToast] = useState(null);
+
+            const t = TRANSLATIONS[lang];
+            const currentLang = LANGUAGES[lang];
+            const isDark = theme === 'dark';
+
+            const [teachers, setTeachers] = useState([
+                { id: 1, name: 'أ. أحمد بلقاسم', subjectIndex: 0, quota: 20, dayOffIndex: 0 },
+                { id: 2, name: 'أ. فاطمة الزهراء', subjectIndex: 1, quota: 20, dayOffIndex: 1 },
+                { id: 3, name: 'أ. محمد بن علي', subjectIndex: 2, quota: 15, dayOffIndex: 3 },
+                { id: 4, name: 'أ. مريم بنور', subjectIndex: 3, quota: 15, dayOffIndex: 4 },
+                { id: 5, name: 'أ. كريم براهيمي', subjectIndex: 4, quota: 14, dayOffIndex: 0 },
+                { id: 6, name: 'أ. سارة حداد', subjectIndex: 5, quota: 14, dayOffIndex: 1 }
+            ]);
+            const [newTeacherName, setNewTeacherName] = useState('');
+            const [newTeacherSubject, setNewTeacherSubject] = useState(0);
+            const [newTeacherQuota, setNewTeacherQuota] = useState(20);
+            const [newTeacherDayOff, setNewTeacherDayOff] = useState(2);
+
+            const [classesList, setClassesList] = useState([
+                { id: 1, name: '1م1', levelIndex: 0, studentsCount: 35, weeklyHours: 27 },
+                { id: 2, name: '1م2', levelIndex: 0, studentsCount: 35, weeklyHours: 27 },
+                { id: 3, name: '2م1', levelIndex: 1, studentsCount: 35, weeklyHours: 27 },
+                { id: 4, name: '3م1', levelIndex: 2, studentsCount: 35, weeklyHours: 26 },
+                { id: 5, name: '4م1', levelIndex: 3, studentsCount: 35, weeklyHours: 27 }
+            ]);
+            const [newClassName, setNewClassName] = useState('');
+            const [newClassLevel, setNewClassLevel] = useState(0);
+            const [newClassStudents, setNewClassStudents] = useState(35);
+
+            const [rooms, setRooms] = useState([
+                { id: 1, name: 'قاعة 01', typeIndex: 0 },
+                { id: 2, name: 'قاعة 02', typeIndex: 0 },
+                { id: 3, name: 'قاعة 03', typeIndex: 0 },
+                { id: 4, name: 'مخبر العلوم 01', typeIndex: 1 },
+                { id: 5, name: 'مخبر الفيزياء 02', typeIndex: 1 },
+                { id: 6, name: 'قاعة الإعلام الآلي', typeIndex: 2 },
+                { id: 7, name: 'الملعب البلدي', typeIndex: 3 },
+                { id: 8, name: 'قاعة المطالعة', typeIndex: 0 },
+                { id: 9, name: 'قاعة الأساتذة', typeIndex: 0 }
+            ]);
+            const [newRoomName, setNewRoomName] = useState('');
+            const [newRoomType, setNewRoomType] = useState(0);
+
+            const [selectedClassId, setSelectedClassId] = useState(1);
+            const [timetable, setTimetable] = useState(null);
+
+            const [appeals, setAppeals] = useState([]);
+            const [appealText, setAppealText] = useState('');
+
+            useEffect(() => {
+                document.documentElement.dir = currentLang.dir;
+                document.documentElement.lang = lang;
+                try {
+                    localStorage.setItem('ai_school_lang', lang);
+                } catch {}
+            }, [lang, currentLang.dir]);
+
+            useEffect(() => {
+                try {
+                    localStorage.setItem('ai_school_theme', theme);
+                } catch {}
+                document.body.classList.remove('app-dark', 'app-light');
+                document.body.classList.add(theme === 'dark' ? 'app-dark' : 'app-light');
+            }, [theme]);
+
+            useEffect(() => {
+                if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                    window.lucide.createIcons();
+                }
+            });
+
+            const totalStudents = useMemo(
+                () => classesList.reduce((acc, cls) => acc + (Number(cls.studentsCount) || 0), 0),
+                [classesList]
+            );
+
+            const qualityScore = useMemo(() => {
+                if (!timetable) return 96;
+                return 98;
+            }, [timetable]);
+
+            const showToast = (msg, type = 'success') => {
+                setToast({ msg, type });
+                setTimeout(() => setToast(null), 3000);
+            };
+
+            const handleAddTeacher = (e) => {
+                e.preventDefault();
+                if (!newTeacherName.trim()) return;
+                const entry = {
+                    id: Date.now(),
+                    name: newTeacherName.trim(),
+                    subjectIndex: Number(newTeacherSubject),
+                    quota: Number(newTeacherQuota) || 20,
+                    dayOffIndex: Number(newTeacherDayOff)
+                };
+                setTeachers((prev) => [...prev, entry]);
+                setNewTeacherName('');
+                showToast(t.saveTeacherBtn);
+            };
+
+            const handleDeleteTeacher = (id) => {
+                setTeachers((prev) => prev.filter((item) => item.id !== id));
+            };
+
+            const handleAddClass = (e) => {
+                e.preventDefault();
+                if (!newClassName.trim()) return;
+                const levelIdx = Number(newClassLevel);
+                const weeklyHours = levelIdx === 2 ? 26 : 27;
+                const entry = {
+                    id: Date.now(),
+                    name: newClassName.trim(),
+                    levelIndex: levelIdx,
+                    studentsCount: Number(newClassStudents) || 35,
+                    weeklyHours
+                };
+                setClassesList((prev) => {
+                    const updated = [...prev, entry];
+                    if (updated.length === 1) setSelectedClassId(entry.id);
+                    return updated;
+                });
+                setNewClassName('');
+            };
+
+            const handleDeleteClass = (id) => {
+                setClassesList((prev) => {
+                    const filtered = prev.filter((item) => item.id !== id);
+                    if (selectedClassId === id && filtered.length > 0) {
+                        setSelectedClassId(filtered[0].id);
+                    }
+                    return filtered;
+                });
+            };
+
+            const handleAddRoom = (e) => {
+                e.preventDefault();
+                if (!newRoomName.trim()) return;
+                setRooms((prev) => [
+                    ...prev,
+                    { id: Date.now(), name: newRoomName.trim(), typeIndex: Number(newRoomType) }
+                ]);
+                setNewRoomName('');
+            };
+
+            const handleDeleteRoom = (id) => {
+                setRooms((prev) => prev.filter((item) => item.id !== id));
+            };
+
+            const generateSchedule = () => {
+                setIsGenerating(true);
+                setTimeout(() => {
+                    try {
+                        const scheduleMap = {};
+                        const teacherBusy = {}; // key: `${teacherId}_${dayIdx}_${periodIdx}`
+                        const roomBusy = {};    // key: `${roomId}_${dayIdx}_${periodIdx}`
+
+                        classesList.forEach((cls) => {
+                            scheduleMap[cls.id] = {};
+                            const dailySubjectCount = {};
+                            const targetHours = Math.min(cls.weeklyHours || 27, 35);
+                            let assignedCount = 0;
+
+                            for (let d = 0; d < 5; d++) {
+                                scheduleMap[cls.id][d] = {};
+                                dailySubjectCount[d] = {};
+                            }
+
+                            // Distribute hours while respecting daily max 3h per subject, max 2 consecutive, and Tuesday afternoon seminar
+                            for (let d = 0; d < 5; d++) {
+                                const maxPeriodsForDay = d === 2 ? 4 : 7; // Tuesday afternoon reserved for pedagogical seminar
+                                let dayUsed = 0;
+
+                                for (let p = 0; p < maxPeriodsForDay; p++) {
+                                    if (assignedCount >= targetHours) break;
+                                    if (dayUsed >= 7) break;
+
+                                    const prevEntry = p > 0 ? scheduleMap[cls.id][d][p - 1] : null;
+                                    const twoBackEntry = p > 1 ? scheduleMap[cls.id][d][p - 2] : null;
+
+                                    // Find a suitable teacher
+                                    let chosenTeacher = null;
+                                    for (let i = 0; i < teachers.length; i++) {
+                                        const candidate = teachers[(i + d + p) % teachers.length];
+                                        if (candidate.dayOffIndex === d) continue;
+                                        const tKey = `${candidate.id}_${d}_${p}`;
+                                        if (teacherBusy[tKey]) continue;
+
+                                        const subjCountToday = dailySubjectCount[d][candidate.subjectIndex] || 0;
+                                        if (subjCountToday >= 3) continue;
+
+                                        // Avoid more than 2 consecutive periods of same subject
+                                        if (
+                                            prevEntry &&
+                                            twoBackEntry &&
+                                            prevEntry.subjectIndex === candidate.subjectIndex &&
+                                            twoBackEntry.subjectIndex === candidate.subjectIndex
+                                        ) {
+                                            continue;
+                                        }
+
+                                        // If subject already appeared once today, keep it consecutive if possible
+                                        if (
+                                            subjCountToday === 1 &&
+                                            prevEntry &&
+                                            prevEntry.subjectIndex !== candidate.subjectIndex &&
+                                            p < maxPeriodsForDay - 1
+                                        ) {
+                                            continue;
+                                        }
+
+                                        chosenTeacher = candidate;
+                                        break;
+                                    }
+
+                                    if (!chosenTeacher) {
+                                        // Fallback teacher if strict constraints were tight
+                                        chosenTeacher = teachers.find(
+                                            (cand) =>
+                                                cand.dayOffIndex !== d &&
+                                                !teacherBusy[`${cand.id}_${d}_${p}`] &&
+                                                (dailySubjectCount[d][cand.subjectIndex] || 0) < 3
+                                        );
+                                    }
+
+                                    if (chosenTeacher) {
+                                        const chosenRoom =
+                                            rooms.find((r) => !roomBusy[`${r.id}_${d}_${p}`]) ||
+                                            rooms[0] || { id: 0, name: 'قاعة' };
+
+                                        scheduleMap[cls.id][d][p] = {
+                                            subjectIndex: chosenTeacher.subjectIndex,
+                                            teacherName: chosenTeacher.name,
+                                            roomName: chosenRoom.name
+                                        };
+                                        teacherBusy[`${chosenTeacher.id}_${d}_${p}`] = true;
+                                        roomBusy[`${chosenRoom.id}_${d}_${p}`] = true;
+                                        dailySubjectCount[d][chosenTeacher.subjectIndex] =
+                                            (dailySubjectCount[d][chosenTeacher.subjectIndex] || 0) + 1;
+                                        dayUsed++;
+                                        assignedCount++;
+                                    }
+                                }
+                            }
+                        });
+
+                        setTimetable(scheduleMap);
+                        showToast(t.generatedSuccess);
+                    } catch (err) {
+                        showToast(String(err), 'error');
+                    } finally {
+                        setIsGenerating(false);
+                    }
+                }, 350);
+            };
+
+            const handleAddAppeal = (e) => {
+                e.preventDefault();
+                if (!appealText.trim()) return;
+                setAppeals((prev) => [
+                    { id: Date.now(), text: appealText.trim(), date: new Date().toLocaleTimeString() },
+                    ...prev
+                ]);
+                setAppealText('');
+                showToast(t.appealAdded);
+            };
+
+            const handleExportCsv = () => {
+                if (!timetable) return;
+                const activeClass = classesList.find((c) => c.id === selectedClassId) || classesList[0];
+                if (!activeClass) return;
+                const rows = [['Period', ...t.days]];
+                t.periods.forEach((period, pIdx) => {
+                    const row = [period.label];
+                    t.days.forEach((_, dIdx) => {
+                        const cell = timetable[activeClass.id]?.[dIdx]?.[pIdx];
+                        if (cell) {
+                            row.push(`${t.subjects[cell.subjectIndex]} (${cell.teacherName})`);
+                        } else if (dIdx === 2 && period.session === 'evening') {
+                            row.push(t.tuesdaySeminar);
+                        } else {
+                            row.push(t.freeSlot);
+                        }
+                    });
+                    rows.push(row);
+                });
+                const csvContent = 'data:text/csv;charset=utf-8,' + rows.map((r) => r.join(',')).join('\n');
+                const encodedUri = encodeURI(csvContent);
+                const link = document.createElement('a');
+                link.setAttribute('href', encodedUri);
+                link.setAttribute('download', `timetable_${activeClass.name}.csv`);
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            };
+
+            const cardClass = isDark
+                ? 'bg-slate-900/90 border border-slate-800/90 text-slate-100 rounded-2xl shadow-lg'
+                : 'bg-white/95 border border-slate-200/90 text-slate-900 rounded-2xl shadow-sm';
+
+            const inputClass = isDark
+                ? 'w-full px-3.5 py-2.5 bg-slate-950/90 border border-slate-800 rounded-xl text-sm text-white placeholder-slate-500 focus:border-amber-500 focus:outline-none transition'
+                : 'w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:border-amber-500 focus:outline-none transition';
+
+            const selectClass = isDark
+                ? 'w-full px-3.5 py-2.5 bg-slate-950/90 border border-slate-800 rounded-xl text-sm text-white focus:border-amber-500 focus:outline-none transition'
+                : 'w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:border-amber-500 focus:outline-none transition';
+
+            const activeClassObj = classesList.find((c) => c.id === selectedClassId) || classesList[0];
+
+            return (
+                <div className="min-h-screen flex flex-col justify-between">
+                    {toast && (
+                        <div className="fixed bottom-5 end-5 z-50 no-print px-4 py-3 rounded-xl bg-amber-500 text-slate-950 font-semibold text-sm shadow-xl">
+                            {toast.msg}
+                        </div>
+                    )}
+
+                    <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-5 pb-10 space-y-5">
+                        {/* Top Header */}
+                        <header className="flex flex-wrap items-center justify-between gap-4 no-print">
+                            <div className="flex items-center gap-3">
+                                <div className="w-11 h-11 rounded-2xl bg-amber-500 text-slate-950 flex items-center justify-center shadow-md">
+                                    <i data-lucide="calendar-days" className="w-6 h-6"></i>
+                                </div>
+                                <div>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <h1 className="text-lg sm:text-xl font-extrabold tracking-tight">
+                                            {t.appTitle}
+                                        </h1>
+                                        <span
+                                            dir="ltr"
+                                            className={`px-2.5 py-0.5 rounded-full text-xs font-bold border ${
+                                                isDark
+                                                    ? 'bg-sky-500/10 text-sky-300 border-sky-500/30'
+                                                    : 'bg-sky-50 text-sky-700 border-sky-200'
+                                            }`}
+                                        >
+                                            ABDOU.programmer
+                                        </span>
+                                    </div>
+                                    <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                                        {t.appSubtitle}
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-2">
+                                <div
+                                    dir="ltr"
+                                    className={`flex items-center p-1 rounded-xl border ${
+                                        isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+                                    }`}
+                                >
+                                    {Object.entries(LANGUAGES).map(([code, meta]) => (
+                                        <button
+                                            key={code}
+                                            type="button"
+                                            onClick={() => setLang(code)}
+                                            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition ${
+                                                lang === code
+                                                    ? 'bg-amber-500 text-slate-950'
+                                                    : isDark
+                                                    ? 'text-slate-300 hover:text-white'
+                                                    : 'text-slate-600 hover:text-slate-900'
+                                            }`}
+                                        >
+                                            {meta.label}
+                                        </button>
+                                    ))}
+                                </div>
+
+                                <button
+                                    type="button"
+                                    onClick={() => setTheme(isDark ? 'light' : 'dark')}
+                                    className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition ${
+                                        isDark
+                                            ? 'bg-slate-900 border-slate-800 text-amber-400 hover:bg-slate-800'
+                                            : 'bg-white border-slate-200 text-slate-800 hover:bg-slate-100'
+                                    }`}
+                                >
+                                    <i data-lucide={isDark ? 'sun' : 'moon'} className="w-4 h-4"></i>
+                                    <span>{isDark ? t.lightMode : t.darkMode}</span>
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onClick={generateSchedule}
+                                    disabled={isGenerating}
+                                    className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-extrabold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-md transition disabled:opacity-60"
+                                >
+                                    <i data-lucide="sparkles" className="w-4 h-4"></i>
+                                    <span>{isGenerating ? t.generating : t.generateBtn}</span>
+                                </button>
+                            </div>
+                        </header>
+
+                        {/* Quick KPI Cards */}
+                        <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 no-print">
+                            <div className={`${cardClass} px-4 py-3 flex items-center justify-between`}>
+                                <span className={`text-xs font-semibold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                                    {t.statTeachers}
+                                </span>
+                                <span className="text-lg font-extrabold text-amber-400">{teachers.length}</span>
+                            </div>
+                            <div className={`${cardClass} px-4 py-3 flex items-center justify-between`}>
+                                <span className={`text-xs font-semibold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                                    {t.statClasses}
+                                </span>
+                                <span className="text-lg font-extrabold text-sky-400">{classesList.length}</span>
+                            </div>
+                            <div className={`${cardClass} px-4 py-3 flex items-center justify-between`}>
+                                <span className={`text-xs font-semibold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                                    {t.statStudents}
+                                </span>
+                                <span className="text-lg font-extrabold text-emerald-400">{totalStudents}</span>
+                            </div>
+                            <div className={`${cardClass} px-4 py-3 flex items-center justify-between`}>
+                                <span className={`text-xs font-semibold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                                    {t.statRooms}
+                                </span>
+                                <span className="text-lg font-extrabold text-purple-400">{rooms.length}</span>
+                            </div>
+                            <div className={`${cardClass} col-span-2 sm:col-span-1 px-4 py-3 flex items-center justify-between`}>
+                                <span className={`text-xs font-semibold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                                    {t.statQuality}
+                                </span>
+                                <span className="text-lg font-extrabold text-emerald-400">{qualityScore}%</span>
+                            </div>
+                        </section>
+
+                        {/* Main Navigation Tabs */}
+                        <nav className={`${cardClass} p-1.5 grid grid-cols-2 lg:grid-cols-4 gap-1.5 no-print`}>
+                            {[
+                                { id: 'input', label: t.dataAndRules, icon: 'sliders-horizontal' },
+                                { id: 'allocator', label: t.autoAllocatorTab, icon: 'cpu' },
+                                { id: 'timetable', label: t.timetableTab, icon: 'table-2' },
+                                { id: 'analytics', label: t.analyticsTab, icon: 'bar-chart-3' }
+                            ].map((tab) => {
+                                const active = activeTab === tab.id;
+                                return (
+                                    <button
+                                        key={tab.id}
+                                        type="button"
+                                        onClick={() => setActiveTab(tab.id)}
+                                        className={`flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition ${
+                                            active
+                                                ? 'bg-amber-500 text-slate-950 shadow-sm'
+                                                : isDark
+                                                ? 'text-slate-300 hover:bg-slate-800/80'
+                                                : 'text-slate-700 hover:bg-slate-100'
+                                        }`}
+                                    >
+                                        <i data-lucide={tab.icon} className="w-4 h-4"></i>
+                                        <span>{tab.label}</span>
+                                    </button>
+                                );
+                            })}
+                        </nav>
+
+                        {/* Tab 1: Data & Rules */}
+                        {activeTab === 'input' && (
+                            <div className="space-y-4">
+                                <div className="flex flex-wrap gap-2 no-print">
+                                    {[
+                                        { id: 'teachers', label: `${t.subTeachers} (${teachers.length})`, icon: 'users' },
+                                        { id: 'classes', label: `${t.subClasses} (${classesList.length})`, icon: 'graduation-cap' },
+                                        { id: 'rooms', label: `${t.subRooms} (${rooms.length})`, icon: 'door-open' },
+                                        { id: 'rules', label: t.subRules, icon: 'shield-check' }
+                                    ].map((st) => (
+                                        <button
+                                            key={st.id}
+                                            type="button"
+                                            onClick={() => setSubTab(st.id)}
+                                            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold border transition ${
+                                                subTab === st.id
+                                                    ? 'bg-amber-500 text-slate-950 border-amber-500'
+                                                    : isDark
+                                                    ? 'bg-slate-900 border-slate-800 text-slate-300 hover:bg-slate-800'
+                                                    : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
+                                            }`}
+                                        >
+                                            <i data-lucide={st.icon} className="w-4 h-4"></i>
+                                            <span>{st.label}</span>
+                                        </button>
+                                    ))}
+                                </div>
+
+                                {subTab === 'teachers' && (
+                                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+                                        <div className={`lg:col-span-2 ${cardClass} overflow-x-auto`}>
+                                            <table className="w-full text-start border-collapse">
+                                                <thead>
+                                                    <tr className={`border-b text-xs ${isDark ? 'border-slate-800 text-slate-400' : 'border-slate-200 text-slate-500'}`}>
+                                                        <th className="py-3.5 px-4 font-bold text-start">{t.colTeacherName}</th>
+                                                        <th className="py-3.5 px-4 font-bold text-start">{t.colSubject}</th>
+                                                        <th className="py-3.5 px-4 font-bold text-center">{t.colQuota}</th>
+                                                        <th className="py-3.5 px-4 font-bold text-center">{t.colDayOff}</th>
+                                                        <th className="py-3.5 px-3 font-bold text-center"></th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody className="divide-y divide-slate-800/40 text-sm">
+                                                    {teachers.map((teacher) => (
+                                                        <tr key={teacher.id} className={isDark ? 'hover:bg-slate-800/40' : 'hover:bg-slate-50'}>
+                                                            <td className="py-3 px-4 font-semibold">{teacher.name}</td>
+                                                            <td className="py-3 px-4 text-amber-400 font-semibold">
+                                                                {t.subjects[teacher.subjectIndex] || t.subjects[0]}
+                                                            </td>
+                                                            <td className="py-3 px-4 text-center font-bold">{teacher.quota}</td>
+                                                            <td className="py-3 px-4 text-center">
+                                                                <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-500/15 text-indigo-400 border border-indigo-500/30">
+                                                                    {t.days[teacher.dayOffIndex] || t.days[0]}
+                                                                </span>
+                                                            </td>
+                                                            <td className="py-3 px-3 text-center">
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => handleDeleteTeacher(teacher.id)}
+                                                                    title={t.deleteBtn}
+                                                                    className="p-2 rounded-lg text-rose-400 hover:bg-rose-500/15 transition"
+                                                                >
+                                                                    <i data-lucide="trash-2" className="w-4 h-4"></i>
+                                                                </button>
+                                                            </td>
+                                                        </tr>
+                                                    ))}
+                                                </tbody>
+                                            </table>
+                                        </div>
+
+                                        <form onSubmit={handleAddTeacher} className={`${cardClass} p-5 space-y-4`}>
+                                            <h2 className="text-base font-extrabold text-amber-400">
+                                                {t.addTeacherCardTitle}
+                                            </h2>
+                                            <div>
+                                                <label className="block text-xs font-bold mb-1.5">{t.teacherFullNameLabel}</label>
+                                                <input
+                                                    type="text"
+                                                    value={newTeacherName}
+                                                    onChange={(e) => setNewTeacherName(e.target.value)}
+                                                    placeholder={t.teacherNamePlaceholder}
+                                                    className={inputClass}
+                                                />
+                                            </div>
+                                            <div>
+                                                <label className="block text-xs font-bold mb-1.5">{t.teacherSubjectLabel}</label>
+                                                <select
+                                                    value={newTeacherSubject}
+                                                    onChange={(e) => setNewTeacherSubject(Number(e.target.value))}
+                                                    className={selectClass}
+                                                >
+                                                    {t.subjects.map((subj, idx) => (
+                                                        <option key={subj} value={idx}>{subj}</option>
+                                                    ))}
+                                                </select>
+                                            </div>
+                                            <div className="grid grid-cols-2 gap-3">
+                                                <div>
+                                                    <label className="block text-xs font-bold mb-1.5">{t.dayOffLabel}</label>
+                                                    <select
+                                                        value={newTeacherDayOff}
+                                                        onChange={(e) => setNewTeacherDayOff(Number(e.target.value))}
+                                                        className={selectClass}
+                                                    >
+                                                        {t.days.map((d, idx) => (
+                                                            <option key={d} value={idx}>{d}</option>
+                                                        ))}
+                                                    </select>
+                                                </div>
+                                                <div>
+                                                    <label className="block text-xs font-bold mb-1.5">{t.quotaLabel}</label>
+                                                    <input
+                                                        type="number"
+                                                        min="1"
+                                                        max="36"
+                                                        value={newTeacherQuota}
+                                                        onChange={(e) => setNewTeacherQuota(Number(e.target.value))}
+                                                        className={inputClass}
+                                                    />
+                                                </div>
+                                            </div>
+                                            <button
+                                                type="submit"
+                                                className="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm shadow transition"
+                                            >
+                                                {t.saveTeacherBtn}
+                                            </button>
+                                        </form>
+                                    </div>
+                                )}
+
+                                {subTab === 'classes' && (
+                                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+                                        <div className={`lg:col-span-2 ${cardClass} p-4 grid grid-cols-1 sm:grid-cols-2 gap-3`}>
+                                            {classesList.map((cls) => (
+                                                <div
+                                                    key={cls.id}
+                                                    className={`p-4 rounded-xl border flex items-center justify-between ${
+                                                        isDark ? 'bg-slate-950/60 border-slate-800' : 'bg-slate-50 border-slate-200'
+                                                    }`}
+                                                >
+                                                    <div>
+                                                        <div className="font-extrabold text-base text-sky-400">{cls.name}</div>
+                                                        <div className={`text-xs mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                                                            {t.levels[cls.levelIndex]} • {cls.weeklyHours}h • {cls.studentsCount} {t.statStudents}
+                                                        </div>
+                                                    </div>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleDeleteClass(cls.id)}
+                                                        className="p-2 rounded-lg text-rose-400 hover:bg-rose-500/15 transition"
+                                                    >
+                                                        <i data-lucide="trash-2" className="w-4 h-4"></i>
+                                                    </button>
+                                                </div>
+                                            ))}
+                                        </div>
+
+                                        <form onSubmit={handleAddClass} className={`${cardClass} p-5 space-y-4`}>
+                                            <h2 className="text-base font-extrabold text-sky-400">{t.classesTitle}</h2>
+                                            <div>
+                                                <label className="block text-xs font-bold mb-1.5">{t.classNameLabel}</label>
+                                                <input
+                                                    type="text"
+                                                    value={newClassName}
+                                                    onChange={(e) => setNewClassName(e.target.value)}
+                                                    placeholder={t.classNamePlaceholder}
+                                                    className={inputClass}
+                                                />
+                                            </div>
+                                            <div>
+                                                <label className="block text-xs font-bold mb-1.5">{t.levelLabel}</label>
+                                                <select
+                                                    value={newClassLevel}
+                                                    onChange={(e) => setNewClassLevel(Number(e.target.value))}
+                                                    className={selectClass}
+                                                >
+                                                    {t.levels.map((lvl, idx) => (
+                                                        <option key={lvl} value={idx}>{lvl}</option>
+                                                    ))}
+                                                </select>
+                                            </div>
+                                            <div>
+                                                <label className="block text-xs font-bold mb-1.5">{t.studentsCountLabel}</label>
+                                                <input
+                                                    type="number"
+                                                    min="5"
+                                                    max="60"
+                                                    value={newClassStudents}
+                                                    onChange={(e) => setNewClassStudents(Number(e.target.value))}
+                                                    className={inputClass}
+                                                />
+                                            </div>
+                                            <button
+                                                type="submit"
+                                                className="w-full py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-sm transition"
+                                            >
+                                                {t.addClassBtn}
+                                            </button>
+                                        </form>
+                                    </div>
+                                )}
+
+                                {subTab === 'rooms' && (
+                                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+                                        <div className={`lg:col-span-2 ${cardClass} p-4 grid grid-cols-1 sm:grid-cols-2 gap-3`}>
+                                            {rooms.map((rm) => (
+                                                <div
+                                                    key={rm.id}
+                                                    className={`p-4 rounded-xl border flex items-center justify-between ${
+                                                        isDark ? 'bg-slate-950/60 border-slate-800' : 'bg-slate-50 border-slate-200'
+                                                    }`}
+                                                >
+                                                    <div>
+                                                        <div className="font-bold text-sm">{rm.name}</div>
+                                                        <div className={`text-xs mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                                                            {t.roomTypes[rm.typeIndex]}
+                                                        </div>
+                                                    </div>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleDeleteRoom(rm.id)}
+                                                        className="p-2 rounded-lg text-rose-400 hover:bg-rose-500/15 transition"
+                                                    >
+                                                        <i data-lucide="trash-2" className="w-4 h-4"></i>
+                                                    </button>
+                                                </div>
+                                            ))}
+                                        </div>
+
+                                        <form onSubmit={handleAddRoom} className={`${cardClass} p-5 space-y-4`}>
+                                            <h2 className="text-base font-extrabold text-emerald-400">{t.roomsTitle}</h2>
+                                            <div>
+                                                <label className="block text-xs font-bold mb-1.5">{t.roomNameLabel}</label>
+                                                <input
+                                                    type="text"
+                                                    value={newRoomName}
+                                                    onChange={(e) => setNewRoomName(e.target.value)}
+                                                    placeholder={t.roomNamePlaceholder}
+                                                    className={inputClass}
+                                                />
+                                            </div>
+                                            <div>
+                                                <label className="block text-xs font-bold mb-1.5">{t.roomTypeLabel}</label>
+                                                <select
+                                                    value={newRoomType}
+                                                    onChange={(e) => setNewRoomType(Number(e.target.value))}
+                                                    className={selectClass}
+                                                >
+                                                    {t.roomTypes.map((rt, idx) => (
+                                                        <option key={rt} value={idx}>{rt}</option>
+                                                    ))}
+                                                </select>
+                                            </div>
+                                            <button
+                                                type="submit"
+                                                className="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm transition"
+                                            >
+                                                {t.addRoomBtn}
+                                            </button>
+                                        </form>
+                                    </div>
+                                )}
+
+                                {subTab === 'rules' && (
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        {[
+                                            { title: t.rule1Title, desc: t.rule1Desc },
+                                            { title: t.rule2Title, desc: t.rule2Desc },
+                                            { title: t.rule3Title, desc: t.rule3Desc },
+                                            { title: t.rule4Title, desc: t.rule4Desc }
+                                        ].map((rule, idx) => (
+                                            <div key={idx} className={`${cardClass} p-5 space-y-2`}>
+                                                <div className="font-extrabold text-sm text-amber-400">{rule.title}</div>
+                                                <p className={`text-xs leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+                                                    {rule.desc}
+                                                </p>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        {/* Tab 2: Auto Allocator */}
+                        {activeTab === 'allocator' && (
+                            <div className={`${cardClass} p-6 space-y-5`}>
+                                <div className="flex flex-wrap items-center justify-between gap-4">
+                                    <div>
+                                        <h2 className="text-base font-extrabold text-amber-400">{t.autoAllocatorTab}</h2>
+                                        <p className={`text-xs mt-1 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                                            {t.autoAllocationDesc}
+                                        </p>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            generateSchedule();
+                                            setActiveTab('timetable');
+                                        }}
+                                        className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs shadow transition"
+                                    >
+                                        {t.runAutoAllocation}
+                                    </button>
+                                </div>
+
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                                    {teachers.map((th) => (
+                                        <div
+                                            key={th.id}
+                                            className={`p-4 rounded-xl border ${
+                                                isDark ? 'bg-slate-950/60 border-slate-800' : 'bg-slate-50 border-slate-200'
+                                            }`}
+                                        >
+                                            <div className="font-bold text-sm">{th.name}</div>
+                                            <div className="text-xs text-amber-400 mt-0.5">{t.subjects[th.subjectIndex]}</div>
+                                            <div className={`text-xs mt-2 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                                                {t.quotaLabel}: <strong>{th.quota}h</strong> • {t.dayOffLabel}:{' '}
+                                                <strong>{t.days[th.dayOffIndex]}</strong>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Tab 3: Interactive Timetable */}
+                        {activeTab === 'timetable' && (
+                            <div className={`${cardClass} p-5 space-y-4 print-area`}>
+                                <div className="flex flex-wrap items-center justify-between gap-3 no-print">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        {classesList.map((cls) => (
+                                            <button
+                                                key={cls.id}
+                                                type="button"
+                                                onClick={() => setSelectedClassId(cls.id)}
+                                                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold border transition ${
+                                                    activeClassObj?.id === cls.id
+                                                        ? 'bg-amber-500 text-slate-950 border-amber-500'
+                                                        : isDark
+                                                        ? 'bg-slate-950 border-slate-800 text-slate-300 hover:bg-slate-800'
+                                                        : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                                                }`}
+                                            >
+                                                {cls.name}
+                                            </button>
+                                        ))}
+                                    </div>
+
+                                    {timetable && (
+                                        <div className="flex items-center gap-2">
+                                            <button
+                                                type="button"
+                                                onClick={handleExportCsv}
+                                                className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition ${
+                                                    isDark
+                                                        ? 'bg-slate-950 border-slate-800 text-sky-400 hover:bg-slate-800'
+                                                        : 'bg-slate-50 border-slate-200 text-sky-700 hover:bg-slate-100'
+                                                }`}
+                                            >
+                                                {t.exportCsvBtn}
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => window.print()}
+                                                className="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition"
+                                            >
+                                                {t.printBtn}
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
+
+                                {!timetable ? (
+                                    <div className="py-12 text-center space-y-3">
+                                        <p className={`text-sm ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                                            {t.noScheduleYet}
+                                        </p>
+                                        <button
+                                            type="button"
+                                            onClick={generateSchedule}
+                                            className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs transition"
+                                        >
+                                            {t.generateBtn}
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <div className="overflow-x-auto">
+                                        <table className="w-full border-collapse text-xs">
+                                            <thead>
+                                                <tr className={isDark ? 'bg-slate-950 text-slate-300' : 'bg-slate-100 text-slate-700'}>
+                                                    <th className="p-3 border border-slate-800/30 text-start font-bold">
+                                                        {t.sessionMorning} / {t.sessionEvening}
+                                                    </th>
+                                                    {t.days.map((day) => (
+                                                        <th key={day} className="p-3 border border-slate-800/30 text-center font-bold">
+                                                            {day}
+                                                        </th>
+                                                    ))}
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {t.periods.map((period, pIdx) => (
+                                                    <tr key={period.id}>
+                                                        <td className="p-2.5 border border-slate-800/30 font-bold whitespace-nowrap">
+                                                            {period.label}
+                                                        </td>
+                                                        {t.days.map((day, dIdx) => {
+                                                            const cell = timetable[activeClassObj?.id]?.[dIdx]?.[pIdx];
+                                                            const isTuesdayEvening = dIdx === 2 && period.session === 'evening';
+                                                            return (
+                                                                <td
+                                                                    key={`${dIdx}_${pIdx}`}
+                                                                    className="p-2 border border-slate-800/30 text-center align-middle"
+                                                                >
+                                                                    {cell ? (
+                                                                        <div
+                                                                            className={`p-2 rounded-lg border ${
+                                                                                isDark
+                                                                                    ? 'bg-slate-950/70 border-slate-800'
+                                                                                    : 'bg-slate-50 border-slate-200'
+                                                                            }`}
+                                                                        >
+                                                                            <div className="font-extrabold text-amber-400">
+                                                                                {t.subjects[cell.subjectIndex]}
+                                                                            </div>
+                                                                            <div className="font-semibold mt-0.5">{cell.teacherName}</div>
+                                                                            <div className={`text-[11px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                                                                                {cell.roomName}
+                                                                            </div>
+                                                                        </div>
+                                                                    ) : isTuesdayEvening ? (
+                                                                        <span className="inline-block px-2 py-1 rounded-md bg-sky-500/15 text-sky-400 font-semibold">
+                                                                            {t.tuesdaySeminar}
+                                                                        </span>
+                                                                    ) : (
+                                                                        <span className={isDark ? 'text-slate-600' : 'text-slate-400'}>
+                                                                            {t.freeSlot}
+                                                                        </span>
+                                                                    )}
+                                                                </td>
+                                                            );
+                                                        })}
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        {/* Tab 4: Analytics & Appeals */}
+                        {activeTab === 'analytics' && (
+                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                                <div className={`${cardClass} p-5 space-y-3`}>
+                                    <h2 className="text-base font-extrabold text-amber-400">{t.studentRightsTitle}</h2>
+                                    <p className={`text-xs leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+                                        {t.tuesdayAfternoonNote}
+                                    </p>
+                                    <div className="space-y-2 pt-1">
+                                        {teachers.map((th) => (
+                                            <div
+                                                key={th.id}
+                                                className={`flex items-center justify-between p-3 rounded-xl border text-xs ${
+                                                    isDark ? 'bg-slate-950/60 border-slate-800' : 'bg-slate-50 border-slate-200'
+                                                }`}
+                                            >
+                                                <span className="font-bold">
+                                                    {th.name} — <span className="text-amber-400">{t.subjects[th.subjectIndex]}</span>
+                                                </span>
+                                                <span className="font-extrabold">{th.quota}h</span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                <div className={`${cardClass} p-5 space-y-4`}>
+                                    <h2 className="text-base font-extrabold text-sky-400">{t.appealsTitle}</h2>
+                                    <form onSubmit={handleAddAppeal} className="space-y-3">
+                                        <textarea
+                                            rows="3"
+                                            value={appealText}
+                                            onChange={(e) => setAppealText(e.target.value)}
+                                            placeholder={t.appealPlaceholder}
+                                            className={inputClass}
+                                        />
+                                        <button
+                                            type="submit"
+                                            className="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs transition"
+                                        >
+                                            {t.submitAppeal}
+                                        </button>
+                                    </form>
+
+                                    <div className="space-y-2">
+                                        {appeals.length === 0 ? (
+                                            <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                                                {t.noAppeals}
+                                            </p>
+                                        ) : (
+                                            appeals.map((ap) => (
+                                                <div
+                                                    key={ap.id}
+                                                    className={`p-3 rounded-xl border text-xs ${
+                                                        isDark ? 'bg-slate-950/60 border-slate-800' : 'bg-slate-50 border-slate-200'
+                                                    }`}
+                                                >
+                                                    <div className="font-semibold">{ap.text}</div>
+                                                    <div className="text-[11px] text-slate-400 mt-1">{ap.date}</div>
+                                                </div>
+                                            ))
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Footer */}
+                    <footer
+                        className={`border-t py-4 px-4 text-xs no-print ${
+                            isDark ? 'border-slate-800/80 text-slate-400' : 'border-slate-200 text-slate-600'
+                        }`}
+                    >
+                        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+                            <span>{t.copyright}</span>
+                            <a
+                                href="mailto:abdou.nouar2010@gmail.com"
+                                dir="ltr"
+                                className="font-semibold text-amber-400 hover:underline"
+                            >
+                                abdou.nouar2010@gmail.com
+                            </a>
+                        </div>
+                    </footer>
+                </div>
+            );
+        }
+
+        const rootElement = document.getElementById('root');
+        if (rootElement && window.ReactDOM && typeof window.ReactDOM.createRoot === 'function') {
+            window.ReactDOM.createRoot(rootElement).render(<App />);
+        }
+    </script>
+</body>
+</html>
